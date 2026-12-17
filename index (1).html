@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f172a">
+<title>CEM ANDRÉ PEYTAVIN — Gestion disciplinaire</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f1f5f9;padding:12px;color:#172033}
+header{background:#0f172a;color:white;padding:16px;border-radius:14px;text-align:center}
+header h1{margin:0;font-size:22px}
+header p{margin:5px 0 0;opacity:.85;font-size:13px}
+.card{background:white;padding:14px;border-radius:14px;margin-top:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+h2,h3{margin-top:0}
+h3{font-size:17px}
+label{display:block;font-weight:bold;font-size:13px;margin-top:9px}
+input,select,textarea{width:100%;padding:11px;margin:5px 0;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;background:white}
+textarea{min-height:75px;resize:vertical}
+button{border:0;padding:11px 13px;border-radius:10px;font-weight:bold;cursor:pointer;font-size:14px}
+button:focus,input:focus,select:focus,textarea:focus{outline:2px solid #60a5fa;outline-offset:1px}
+.btn-add{width:100%;background:#16a34a;color:white;font-size:16px;margin-top:12px}
+.btn-main{background:#0f172a;color:white}
+.btn-print{width:100%;margin-top:10px;background:#7c3aed;color:white}
+.btn-export{width:100%;margin-top:10px;background:#0f172a;color:white}
+.btn-import{width:100%;margin-top:8px;background:#e2e8f0;color:#0f172a}
+.btn-danger{background:#fee2e2;color:#b91c1c}
+.btn-edit{background:#dbeafe;color:#1d4ed8}
+.btn-report{width:100%;background:#0891b2;color:white;font-size:16px;margin-top:8px}
+.info{background:#fef9c3;padding:10px;border-radius:10px;font-size:13px;margin-top:8px;line-height:1.45}
+.warning{background:#fff7ed;border-left:4px solid #f97316;padding:10px;border-radius:8px;font-size:13px;margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stat{background:#e0f2fe;padding:10px;border-radius:10px}
+.stat b{font-size:22px;display:block}
+.stat span{font-size:12px}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.filters button{background:#e2e8f0;padding:8px 10px;font-size:13px}
+.filters button.active{background:#0f172a;color:white}
+.eleve{background:#f8fafc;border:1px solid #e2e8f0;padding:12px;border-radius:12px;margin-top:10px}
+.eleve b{font-size:16px}
+.meta{font-size:13px;color:#475569;line-height:1.5;margin-top:5px}
+.badge{display:inline-block;padding:4px 9px;border-radius:20px;font-size:12px;font-weight:bold;color:white}
+.avert{background:#d97706}.excl{background:#dc2626}.autre{background:#475569}
+.sexe-M{background:#2563eb;color:white;padding:3px 8px;border-radius:20px;font-size:12px;font-weight:bold}
+.sexe-F{background:#db2777;color:white;padding:3px 8px;border-radius:20px;font-size:12px;font-weight:bold}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.actions button{flex:1}
+.empty{text-align:center;color:#64748b;padding:22px}
+.toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.toolbar button{width:100%}
+.small{font-size:12px;color:#64748b}
+.hidden{display:none!important}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+th,td{border:1px solid #cbd5e1;padding:7px;text-align:left;vertical-align:top}
+th{background:#e2e8f0}
+.table-wrap{overflow-x:auto}
+.print-title{display:none}
+@media(min-width:700px){body{max-width:1000px;margin:auto;padding:20px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.wide{grid-column:1/-1}}
+@media print{
+ body{background:white;padding:0;max-width:none;color:black}
+ .no-print,header .subtitle{display:none!important}
+ header{background:white;color:black;border:0;padding:5px}
+ .card{box-shadow:none;border:0;padding:5px;margin:0}
+ .print-title{display:block;text-align:center;font-weight:bold;font-size:18px;margin:10px 0}
+ .eleve{break-inside:avoid;border:1px solid #999}
+ .rapport-niveau{break-inside:avoid}
+ table{font-size:10px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>🏫 CEM ANDRÉ PEYTAVIN</h1>
+  <p class="subtitle">Gestion de la discipline — Service de la vie scolaire</p>
+</header>
+
+<section class="card no-print">
+  <h3 id="formTitle">➕ Enregistrer un élève</h3>
+  <form id="studentForm">
+    <input type="hidden" id="editId">
+    <div class="form-grid">
+      <div><label for="prenom">Prénom</label><input id="prenom" required maxlength="60" placeholder="Ex. : Awa"></div>
+      <div><label for="nom">Nom</label><input id="nom" required maxlength="60" placeholder="Ex. : Diallo"></div>
+      <div><label for="sexe">Sexe</label><select id="sexe"><option value="Masculin">Masculin</option><option value="Féminin">Féminin</option></select></div>
+      <div><label for="classe">Classe</label>
+        <select id="classe" required>
+          <option value="">Choisir une classe</option>
+          <optgroup label="Sixième"><option>6e A</option><option>6e B</option><option>6e C</option><option>6e D</option><option>6e E</option><option>6e F</option><option>6G</option></optgroup>
+          <optgroup label="Cinquième"><option>5e A</option><option>5e B</option><option>5e C</option><option>5e D</option><option>5e E</option><option>5e F</option><option>5E</option></optgroup>
+          <optgroup label="Quatrième"><option>4e A</option><option>4e B</option><option>4e C</option><option>4e D</option><option>4e E</option><option>4E</option></optgroup>
+          <optgroup label="Troisième"><option>3e A</option><option>3e B</option><option>3e C</option><option>3e D</option><option>3e E</option></optgroup>
+        </select>
+      </div>
+      <div><label for="dateFait">Date du fait</label><input type="date" id="dateFait" required></div>
+      <div><label for="typeSanction">Nature de la mesure</label>
+        <select id="typeSanction"><option value="Observation">Observation</option><option value="Avertissement">Avertissement</option><option value="Blâme">Blâme</option><option value="Exclusion temporaire">Exclusion temporaire</option><option value="Autre">Autre mesure / suivi</option></select>
+      </div>
+      <div class="wide"><label for="faute">Faute commise / motif</label><textarea id="faute" required maxlength="1000" placeholder="Décrire les faits de manière précise et objective."></textarea></div>
+      <div><label for="duree">Durée de l'exclusion (si applicable)</label><input id="duree" placeholder="Ex. : 1 jour — laisser vide sinon"></div>
+      <div><label for="suite">Suite donnée</label><select id="suite"><option>À suivre</option><option>Parents informés</option><option>Entretien avec l'élève</option><option>Engagement écrit</option><option>Dossier clôturé</option><option>Autre</option></select></div>
+      <div class="wide"><label for="observations">Observations complémentaires (facultatif)</label><textarea id="observations" maxlength="1000" placeholder="Éléments complémentaires, suivi prévu…"></textarea></div>
+    </div>
+    <button class="btn-add" type="submit" id="saveBtn">Enregistrer le cas disciplinaire</button>
+    <button type="button" class="btn-import hidden" id="cancelEdit" onclick="resetForm()">Annuler la modification</button>
+  </form>
+  <div class="info">Conseil : consignez des faits vérifiables, avec une formulation neutre. Limitez les informations personnelles au strict nécessaire.</div>
+</section>
+
+<section class="card no-print">
+  <h3>📊 Tableau de bord</h3>
+  <div class="stats">
+    <div class="stat"><b id="totalCas">0</b><span>Cas enregistrés</span></div>
+    <div class="stat"><b id="totalEleves">0</b><span>Élèves concernés</span></div>
+    <div class="stat"><b id="totalExcl">0</b><span>Exclusions temporaires</span></div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="no-print">
+    <h3>🔎 Rechercher et filtrer</h3>
+    <label for="recherche">Nom ou prénom de l'élève</label><input id="recherche" placeholder="Saisir un nom…">
+    <div class="form-grid">
+      <div><label for="filtreClasse">Classe</label><select id="filtreClasse"><option value="">Toutes les classes</option></select></div>
+      <div><label for="filtreMois">Mois</label><input type="month" id="filtreMois"></div>
+      <div><label for="filtreMesure">Nature de la mesure</label><select id="filtreMesure"><option value="">Toutes les mesures</option><option>Observation</option><option>Avertissement</option><option>Blâme</option><option>Exclusion temporaire</option><option>Autre</option></select></div>
+      <div><label for="filtreSexe">Sexe</label><select id="filtreSexe"><option value="">Tous</option><option>Masculin</option><option>Féminin</option></select></div>
+    </div>
+    <div class="filters">
+      <button type="button" class="active" data-filter="all">Tous</button>
+      <button type="button" data-filter="month">Ce mois-ci</button>
+      <button type="button" data-filter="exclusion">Exclusions</button>
+    </div>
+  </div>
+  <div class="print-title">CEM ANDRÉ PEYTAVIN — REGISTRE DES CAS DISCIPLINAIRES</div>
+  <h3 id="listTitle">📋 Registre des cas disciplinaires</h3>
+  <div id="liste"></div>
+</section>
+
+<section class="card no-print">
+  <h3>🗓️ Rapport mensuel</h3>
+  <label for="rapportMois">Choisir le mois à imprimer</label>
+  <input type="month" id="rapportMois">
+  <button class="btn-report" type="button" onclick="imprimerRapport()">Générer / imprimer le rapport mensuel</button>
+  <button class="btn-print" type="button" onclick="window.print()">🖨️ Imprimer la liste affichée</button>
+</section>
+
+<section class="card no-print">
+  <h3>💾 Sauvegarde des données</h3>
+  <div class="warning"><b>Important :</b> les données sont enregistrées dans le navigateur de cet appareil. GitHub Pages héberge le site, mais ne synchronise pas les données entre plusieurs appareils. Exportez régulièrement une sauvegarde et conservez-la en lieu sûr.</div>
+  <div class="toolbar" style="margin-top:10px">
+    <button class="btn-export" type="button" onclick="exporterJSON()">Exporter la sauvegarde</button>
+    <button class="btn-import" type="button" onclick="document.getElementById('importFile').click()">Importer une sauvegarde</button>
+  </div>
+  <input class="hidden" type="file" id="importFile" accept=".json,application/json">
+  <button class="btn-import" type="button" onclick="exporterCSV()">Exporter le registre en CSV</button>
+  <p class="small">Effectuez une sauvegarde après chaque période de saisie importante. L'importation remplace les données actuellement présentes sur cet appareil.</p>
+</section>
+
+<script>
+"use strict";
+const STORAGE_KEY = "cem_andre_peytavin_discipline_v1";
+let dossiers = [];
+let filtreRapide = "all";
+
+const $ = id => document.getElementById(id);
+const aujourdHui = () => new Date().toISOString().slice(0,10);
+$("dateFait").value = aujourdHui();
+$("rapportMois").value = aujourdHui().slice(0,7);
+$("filtreMois").value = "";
+
+function charger(){
+  try {
+    const brut = localStorage.getItem(STORAGE_KEY);
+    dossiers = brut ? JSON.parse(brut) : [];
+    if(!Array.isArray(dossiers)) dossiers = [];
+  } catch(e) {
+    dossiers = [];
+    alert("Les données enregistrées n'ont pas pu être lues. Importez une sauvegarde si vous en possédez une.");
+  }
+}
+function sauvegarder(){
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(dossiers)); }
+  catch(e){ alert("Échec de sauvegarde locale. Exportez vos données et vérifiez l'espace disponible du navigateur."); }
+}
+function idUnique(){return Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9);}
+function dateFR(d){if(!d)return "";const p=d.split("-");return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:d;}
+function echapper(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function moisCourant(){return aujourdHui().slice(0,7);}
+
+$("studentForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const record = {
+    id:$("editId").value || idUnique(),
+    prenom:$("prenom").value.trim(),
+    nom:$("nom").value.trim(),
+    sexe:$("sexe").value,
+    classe:$("classe").value,
+    date:$("dateFait").value,
+    mesure:$("typeSanction").value,
+    faute:$("faute").value.trim(),
+    duree:$("duree").value.trim(),
+    suite:$("suite").value,
+    observations:$("observations").value.trim(),
+    modifieLe:new Date().toISOString()
+  };
+  if(!record.prenom || !record.nom || !record.classe || !record.date || !record.faute){alert("Veuillez remplir les champs obligatoires.");return;}
+  const index=dossiers.findIndex(x=>x.id===record.id);
+  if(index>=0) dossiers[index]=record; else dossiers.push(record);
+  sauvegarder();resetForm();afficher();
+  alert(index>=0?"Modification enregistrée.":"Cas disciplinaire enregistré.");
+});
+function resetForm(){
+  $("studentForm").reset();$("editId").value="";$("dateFait").value=aujourdHui();
+  $("formTitle").textContent="➕ Enregistrer un élève";
+  $("saveBtn").textContent="Enregistrer le cas disciplinaire";
+  $("cancelEdit").classList.add("hidden");
+}
+function modifier(id){
+  const r=dossiers.find(x=>x.id===id);if(!r)return;
+  $("editId").value=r.id;$("prenom").value=r.prenom;$("nom").value=r.nom;
+  $("sexe").value=r.sexe;$("classe").value=r.classe;$("dateFait").value=r.date;
+  $("typeSanction").value=r.mesure;$("faute").value=r.faute;$("duree").value=r.duree||"";
+  $("suite").value=r.suite||"À suivre";$("observations").value=r.observations||"";
+  $("formTitle").textContent="✏️ Modifier le cas disciplinaire";
+  $("saveBtn").textContent="Enregistrer les modifications";$("cancelEdit").classList.remove("hidden");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function supprimer(id){
+  const r=dossiers.find(x=>x.id===id);if(!r)return;
+  if(confirm(`Supprimer le cas de ${r.prenom} ${r.nom} (${dateFR(r.date)}) ? Cette action est définitive si vous n'avez pas de sauvegarde.`)){
+    dossiers=dossiers.filter(x=>x.id!==id);sauvegarder();afficher();
+  }
+}
+function construireFiltre(){
+  const classes=[...new Set(dossiers.map(x=>x.classe).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr",{numeric:true}));
+  const select=$("filtreClasse"),val=select.value;
+  select.innerHTML='<option value="">Toutes les classes</option>'+classes.map(c=>`<option value="${echapper(c)}">${echapper(c)}</option>`).join("");
+  select.value=classes.includes(val)?val:"";
+}
+function obtenirFiltres(){
+  const q=$("recherche").value.trim().toLocaleLowerCase("fr");
+  return dossiers.filter(r=>{
+    const texte=(r.prenom+" "+r.nom).toLocaleLowerCase("fr");
+    if(q&&!texte.includes(q))return false;
+    if($("filtreClasse").value&&r.classe!==$("filtreClasse").value)return false;
+    if($("filtreMois").value&&!r.date.startsWith($("filtreMois").value))return false;
+    if($("filtreMesure").value&&r.mesure!==$("filtreMesure").value)return false;
+    if($("filtreSexe").value&&r.sexe!==$("filtreSexe").value)return false;
+    if(filtreRapide==="month"&&!r.date.startsWith(moisCourant()))return false;
+    if(filtreRapide==="exclusion"&&r.mesure!=="Exclusion temporaire")return false;
+    return true;
+  }).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||a.nom.localeCompare(b.nom,"fr"));
+}
+function afficher(){
+  construireFiltre();
+  $("totalCas").textContent=dossiers.length;
+  $("totalEleves").textContent=new Set(dossiers.map(r=>(r.prenom+" "+r.nom+" "+r.classe).toLowerCase())).size;
+  $("totalExcl").textContent=dossiers.filter(r=>r.mesure==="Exclusion temporaire").length;
+  const liste=$("liste"),items=obtenirFiltres();
+  $("listTitle").textContent=`📋 Registre des cas disciplinaires (${items.length})`;
+  if(!items.length){liste.innerHTML='<div class="empty">Aucun cas ne correspond aux critères sélectionnés.</div>';return;}
+  liste.innerHTML=items.map(r=>{
+    const sx=r.sexe==="Féminin"?"F":"M";
+    const classeMesure=r.mesure==="Exclusion temporaire"?"excl":r.mesure==="Avertissement"||r.mesure==="Blâme"?"avert":"autre";
+    return `<article class="eleve">
+      <div><b>${echapper(r.prenom)} ${echapper(r.nom)}</b> <span class="sexe-${sx}">${sx}</span></div>
+      <div class="meta"><b>Classe :</b> ${echapper(r.classe)} &nbsp; <b>Date :</b> ${dateFR(r.date)}</div>
+      <p><span class="badge ${classeMesure}">${echapper(r.mesure)}</span> ${r.duree?`<span class="small">${echapper(r.duree)}</span>`:""}</p>
+      <div><b>Faute commise / motif :</b><br>${echapper(r.faute).replace(/\n/g,"<br>")}</div>
+      <div class="meta"><b>Suite donnée :</b> ${echapper(r.suite||"Non précisée")}</div>
+      ${r.observations?`<div class="meta"><b>Observations :</b> ${echapper(r.observations)}</div>`:""}
+      <div class="actions no-print">
+        <button class="btn-edit" onclick="modifier('${r.id}')">Modifier</button>
+        <button class="btn-danger" onclick="supprimer('${r.id}')">Supprimer</button>
+      </div>
+    </article>`;
+  }).join("");
+}
+["recherche","filtreClasse","filtreMois","filtreMesure","filtreSexe"].forEach(id=>$(id).addEventListener(id==="recherche"?"input":"change",afficher));
+document.querySelectorAll("[data-filter]").forEach(btn=>btn.addEventListener("click",()=>{
+  filtreRapide=btn.dataset.filter;
+  document.querySelectorAll("[data-filter]").forEach(b=>b.classList.toggle("active",b===btn));
+  afficher();
+}));
+
+function imprimerRapport(){
+  const mois=$("rapportMois").value;
+  if(!mois){alert("Choisissez un mois.");return;}
+  const items=dossiers.filter(r=>r.date.startsWith(mois)).sort((a,b)=>a.classe.localeCompare(b.classe,"fr",{numeric:true})||a.nom.localeCompare(b.nom,"fr"));
+  if(!items.length){alert("Aucun cas enregistré pour ce mois.");return;}
+  const [annee,m]=mois.split("-");
+  const libelle=new Date(Number(annee),Number(m)-1,1).toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+  const ancien=document.title;
+  $("listTitle").textContent=`Rapport mensuel — ${libelle}`;
+  $("liste").innerHTML=`
+    <div class="print-title">CEM ANDRÉ PEYTAVIN<br>RAPPORT MENSUEL DE DISCIPLINE<br>${libelle.toLocaleUpperCase("fr-FR")}</div>
+    <p><b>Nombre de cas :</b> ${items.length} &nbsp; | &nbsp; <b>Exclusions temporaires :</b> ${items.filter(x=>x.mesure==="Exclusion temporaire").length}</p>
+    <div class="table-wrap"><table><thead><tr><th>N°</th><th>Date</th><th>Élève</th><th>Sexe</th><th>Classe</th><th>Faute / motif</th><th>Mesure</th><th>Suite donnée</th></tr></thead><tbody>
+    ${items.map((r,i)=>`<tr><td>${i+1}</td><td>${dateFR(r.date)}</td><td>${echapper(r.prenom)} ${echapper(r.nom)}</td><td>${r.sexe==="Féminin"?"F":"M"}</td><td>${echapper(r.classe)}</td><td>${echapper(r.faute)}</td><td>${echapper(r.mesure)} ${r.duree?"("+echapper(r.duree)+")":""}</td><td>${echapper(r.suite||"")}</td></tr>`).join("")}
+    </tbody></table></div>
+    <p style="margin-top:28px;text-align:right">Le Surveillant général<br><br>Signature : __________________</p>`;
+  window.print();
+  afficher();
+}
+function telecharger(nom,contenu,type){
+  const blob=new Blob([contenu],{type});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download=nom;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+function exporterJSON(){
+  const sauvegarde={application:"CEM André Peytavin — Gestion disciplinaire",version:1,dateExport:new Date().toISOString(),dossiers};
+  telecharger("sauvegarde_discipline_CEM_Andre_Peytavin_"+aujourdHui()+".json",JSON.stringify(sauvegarde,null,2),"application/json");
+}
+function exporterCSV(){
+  const colonnes=["Date","Prenom","Nom","Sexe","Classe","Faute","Mesure","Duree","Suite","Observations"];
+  const lignes=dossiers.map(r=>[r.date,r.prenom,r.nom,r.sexe,r.classe,r.faute,r.mesure,r.duree,r.suite,r.observations]);
+  const csv=[colonnes,...lignes].map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\r\n");
+  telecharger("registre_discipline_CEM_Andre_Peytavin_"+aujourdHui()+".csv","\uFEFF"+csv,"text/csv;charset=utf-8");
+}
+$("importFile").addEventListener("change",async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{
+    const data=JSON.parse(await file.text());
+    const liste=Array.isArray(data)?data:data.dossiers;
+    if(!Array.isArray(liste)||!liste.every(r=>r&&r.id&&r.prenom&&r.nom&&r.date)){
+      throw new Error("Format de sauvegarde non reconnu.");
+    }
+    if(confirm("L'importation va remplacer tous les dossiers actuellement enregistrés sur cet appareil. Continuer ?")){
+      dossiers=liste;sauvegarder();resetForm();afficher();alert("Sauvegarde importée.");
+    }
+  }catch(err){alert("Importation impossible : "+err.message);}
+  e.target.value="";
+});
+
+charger();afficher();
+</script>
+</body>
+</html>
